@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PaiseBook</title>
+<meta name="claude:search" content="PaiseBook is a digital khata for Indian shopkeepers, tutors, tiffin services and freelancers. Add customers and what they owe, send a WhatsApp reminder with a UPI payment link, mark payments received and see a monthly summary. Similar to Khatabook or an udhaar notebook.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12332B">
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF3F1;--surface:#fff;--ink:#12332B;--muted:#5B7068;--line:#D5E0DB;--accent:#F2A900;--due:#C8372D;--paid:#1F8A5B;--btn:#12332B;--btnt:#fff;--tab:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1A16;--surface:#14282F;--ink:#E6F0EC;--muted:#97ADA5;--line:#264038;--accent:#F2B93B;--due:#FF7A6E;--paid:#4CC38A;--btn:#F2B93B;--btnt:#12332B;--tab:#14282F}}
+:root[data-theme="dark"]{--bg:#0C1A16;--surface:#14282F;--ink:#E6F0EC;--muted:#97ADA5;--line:#264038;--accent:#F2B93B;--due:#FF7A6E;--paid:#4CC38A;--btn:#F2B93B;--btnt:#12332B;--tab:#14282F}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Hind,system-ui,sans-serif;font-size:16px;line-height:1.45}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding:0 16px 96px}
+header{padding:20px 0 12px}
+.brand{font-size:26px;font-weight:700;letter-spacing:-.3px}
+.brand span{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px}
+.total{background:var(--ink);color:var(--bg);border-radius:16px;padding:18px 20px;margin:8px 0 14px}
+.total small{opacity:.75;font-size:14px}
+.total b{display:block;font-size:38px;line-height:1.1;font-weight:700}
+.total .row{display:flex;gap:18px;margin-top:8px;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.cust{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.cust h3{margin:0;font-size:18px;font-weight:600}
+.cust .amt{font-size:22px;font-weight:700;color:var(--due);white-space:nowrap}
+.cust .amt.ok{color:var(--paid)}
+.meta{color:var(--muted);font-size:14px}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:var(--btn);color:var(--btnt);min-height:44px}
+button.wa{background:#1FA855;color:#fff}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.link{background:none;color:var(--muted);padding:10px 6px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tab);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs div{display:flex;max-width:520px;width:100%;gap:6px}
+.tabs button{flex:1;background:none;color:var(--muted);border-radius:10px}
+.tabs button[aria-current="page"]{background:var(--accent);color:#12332B}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
+input,select{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-height:46px}
+.empty{text-align:center;padding:36px 12px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--paid)}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.pill.late{color:var(--due);border-color:var(--due)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:5}
+.upgrade{border:2px solid var(--accent)}
+@media (prefers-reduced-motion:no-preference){.toast{animation:t .2s}@keyframes t{from{opacity:0}}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+(function(){
+var KEY='paisebook_v1',FREE=10;
+var S={customers:[],settings:{shop:'',upi:'',lang:'hi'}};
+try{var r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+S.customers=S.customers||[];S.settings=S.settings||{shop:'',upi:'',lang:'hi'};
+var tab='dues',editing=null,toast='';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function inr(n){return '₹'+Number(n).toLocaleString('en-IN')}
+function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function monthKey(d){var x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')}
+function today(){return new Date().toISOString().slice(0,10)}
+function days(d){return Math.floor((new Date(today())-new Date(d))/864e5)}
+function say(m){toast=m;render();setTimeout(function(){toast='';render()},1800)}
+function bal(c){return c.entries.reduce(function(a,e){return a+(e.type==='due'?e.amt:-e.amt)},0)}
+function upiLink(c,amt){var p=S.settings.upi;if(!p)return '';return 'upi://pay?pa='+encodeURIComponent(p)+'&pn='+encodeURIComponent(S.settings.shop||'PaiseBook')+'&am='+amt+'&cu=INR&tn='+encodeURIComponent('Payment to '+(S.settings.shop||'PaiseBook'))}
+function remind(id){var c=S.customers.find(function(x){return x.id===id});if(!c)return;var b=bal(c);if(b<=0){say('Nothing pending');return}var shop=S.settings.shop||'us',link=upiLink(c,b);var msg=S.settings.lang==='hi'?'Namaste '+c.name+' ji,\n'+shop+' ka '+inr(b)+' baaki hai ('+c.note+').\nKripya jaldi bhej dein.'+(link?'\n\nUPI se pay karein:\n'+link:'')+'\n\nDhanyavaad 🙏':'Hello '+c.name+',\nA gentle reminder: '+inr(b)+' is pending at '+shop+' ('+c.note+').'+(link?'\n\nPay by UPI:\n'+link:'')+'\n\nThank you 🙏';var ph=String(c.phone||'').replace(/\D/g,'');if(ph.length===10)ph='91'+ph;var url='https://wa.me/'+ph+'?text='+encodeURIComponent(msg);c.lastReminded=today();save();window.open(url,'_blank','noopener')}
+function addEntry(id,type){var c=S.customers.find(function(x){return x.id===id});editing={id:id,type:type};tab='entry';render()}
+function render(){var h='';var open=S.customers.filter(function(c){return bal(c)>0});var total=open.reduce(function(a,c){return a+bal(c)},0);h+='<header><div class="brand">Paise<span>Book</span></div><div class="sub">Recover your unpaid money faster</div></header>';
+if(tab==='dues'){h+='<div class="total"><small>Total baaki (to collect)</small><b>'+inr(total)+'</b><div class="row"><span>'+open.length+' customers owe you</span><span>'+S.customers.length+'/'+FREE+' free</span></div></div>';if(!S.customers.length)h+='<div class="empty"><b>Your khata is empty</b>Add your first customer and what they owe.<div style="margin-top:14px"><button data-a="new">Add customer</button></div></div>';S.customers.slice().sort(function(a,b){return bal(b)-bal(a)}).forEach(function(c){var b=bal(c),old=c.entries.filter(function(e){return e.type==='due'})[0],late=b>0&&old&&days(c.entries[c.entries.length-1].date)>=0&&c.due&&days(c.due)>0;h+='<div class="card"><div class="cust"><div><h3>'+esc(c.name)+'</h3><div class="meta">'+esc(c.note)+(c.phone?' · '+esc(c.phone):'')+'</div>'+ (b>0&&c.due?' <span class="pill '+(late?'late':'')+'">'+(late?days(c.due)+' days late':'Due '+c.due)+'</span>':'')+'</div><div class="amt '+(b<=0?'ok':'')+'">'+(b<=0?'Paid':inr(b))+'</div></div><div class="acts">'+(b>0?' <button class="wa" data-a="remind" data-id="'+c.id+'">WhatsApp reminder</button><button class="alt" data-a="paid" data-id="'+c.id+'">Got payment</button>':'')+' <button class="alt" data-a="due" data-id="'+c.id+'">+ Add due</button><button class="link" data-a="del" data-id="'+c.id+'">Delete</button></div>'+ (c.lastReminded?' <div class="note">Last reminded '+c.lastReminded+'</div>':'')+'</div>'});if(S.customers.length>=FREE)h+='<div class="card upgrade"><b>Free limit reached</b><div class="meta">Upgrade for unlimited customers, automatic reminders and PDF reports: ₹99/month or ₹999/year.</div></div>';if(S.customers.length)h+='<div style="text-align:center"><button data-a="new">+ Add customer</button></div>';if(!S.settings.upi)h+='<div class="note" style="text-align:center;margin-top:14px">Add your UPI ID in Settings so every reminder carries a payment link.</div>'}
+if(tab==='new'){h+='<div class="card"><h2 style="margin:0 0 4px">New customer</h2><div class="meta">Student, tiffin customer, member or client</div><label for="n">Name</label><input id="n" autocomplete="off"><label for="p">WhatsApp number (10 digits)</label><input id="p" inputmode="numeric" maxlength="10"><label for="no">What is it for?</label><input id="no" placeholder="e.g. December tuition fee"><label for="a">Amount owed (₹)</label><input id="a" inputmode="numeric"><label for="d">Due date</label><input id="d" type="date" value="'+today()+'"><div class="acts"><button data-a="savecust">Save customer</button><button class="alt" data-a="cancel">Cancel</button></div></div>'}
+if(tab==='entry'){var c=S.customers.find(function(x){return x.id===editing.id});h+='<div class="card"><h2 style="margin:0 0 4px">'+(editing.type==='paid'?'Payment from ':'New due for ')+esc(c.name)+'</h2><div class="meta">Pending now: '+inr(Math.max(bal(c),0))+'</div><label for="ea">Amount (₹)</label><input id="ea" inputmode="numeric" value="'+(editing.type==='paid'?Math.max(bal(c),0):'')+'"><div class="acts"><button data-a="saveentry">Save</button><button class="alt" data-a="cancel">Cancel</button></div></div>'}
+if(tab==='summary'){var mk=monthKey(new Date()),billed=0,got=0,rows=[];S.customers.forEach(function(c){var d=0,p=0;c.entries.forEach(function(e){if(monthKey(e.date)===mk){if(e.type==='due')d+=e.amt;else p+=e.amt}});billed+=d;got+=p;rows.push({c:c,d:d,p:p,b:bal(c)})});var pct=billed?Math.min(100,Math.round(got/billed*100)):0;h+='<div class="card"><h2 style="margin:0">This month</h2><div class="meta">'+new Date().toLocaleString('en-IN',{month:'long',year:'numeric'})+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="cust"><div><div class="meta">Billed</div><b style="font-size:20px">'+inr(billed)+'</b></div><div><div class="meta">Received</div><b style="font-size:20px;color:var(--paid)">'+inr(got)+'</b></div><div><div class="meta">Still pending</div><b style="font-size:20px;color:var(--due)">'+inr(total)+'</b></div></div></div><h3 style="margin:16px 0 8px">Who paid, who didn’t</h3>';if(!rows.length)h+='<div class="empty">No customers yet.</div>';rows.forEach(function(r){h+='<div class="card cust"><div><b>'+esc(r.c.name)+'</b><div class="meta">Paid '+inr(r.p)+' this month</div></div><div class="amt '+(r.b<=0?'ok':'')+'">'+(r.b<=0?'Paid ✓':inr(r.b))+'</div></div>'});h+='<div class="note">PDF reports come with the paid plan.</div>'}
+if(tab==='settings'){h+='<div class="card"><h2 style="margin:0 0 4px">Settings</h2><label for="sh">Your shop / business name</label><input id="sh" value="'+esc(S.settings.shop)+'"><label for="up">Your UPI ID</label><input id="up" value="'+esc(S.settings.upi)+'" placeholder="name@upi" autocapitalize="off"><label for="lg">Reminder language</label><select id="lg"><option value="hi"'+(S.settings.lang==='hi'?' selected':'')+'>Hinglish</option><option value="en"'+(S.settings.lang==='en'?' selected':'')+'>English</option></select><div class="acts"><button data-a="savesettings">Save settings</button></div><div class="note">Your data stays on this phone. Back it up before clearing browser data.</div></div>'}
+if(toast)h+='<div class="toast" role="status">'+esc(toast)+'</div>';h+='<nav class="tabs"><div>'+[['dues','Khata'],['summary','Summary'],['settings','Settings']].map(function(t){return '<button data-a="tab" data-t="'+t[0]+'"'+(tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('')+'</div></nav>';document.getElementById('app').innerHTML=h}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():''}
+document.getElementById('app').addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id;if(a==='tab'){tab=b.dataset.t;render()}else if(a==='new'){if(S.customers.length>=FREE){say('Free limit of '+FREE+' customers reached');return}tab='new';render()}else if(a==='cancel'){tab='dues';render()}else if(a==='savecust'){var n=val('n'),am=parseInt(val('a'),10);if(!n){say('Enter a name');return}if(!am||am<=0){say('Enter the amount owed');return}var ph=val('p').replace(/\D/g,'');if(ph&&ph.length!==10){say('Phone must be 10 digits');return}S.customers.push({id:uid(),name:n,phone:ph,note:val('no')||'Pending dues',due:val('d'),entries:[{type:'due',amt:am,date:today()}]});save();tab='dues';say('Customer added')}else if(a==='paid'||a==='due'){editing={id:id,type:a};tab='entry';render()}else if(a==='saveentry'){var v=parseInt(val('ea'),10);if(!v||v<=0){say('Enter an amount');return}var c=S.customers.find(function(x){return x.id===editing.id});c.entries.push({type:editing.type,amt:v,date:today()});save();tab='dues';say(editing.type==='paid'?'Payment saved':'Due added')}else if(a==='remind')remind(id);else if(a==='del'){S.customers=S.customers.filter(function(x){return x.id!==id});save();say('Customer deleted')}else if(a==='savesettings'){S.settings.shop=val('sh');S.settings.upi=val('up');S.settings.lang=document.getElementById('lg').value;save();tab='dues';say('Settings saved')}});
+render();
+})();
+</script>
+</body>
+</html>
